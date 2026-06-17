@@ -127,10 +127,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   const deviceInfo = getDeviceInfo(req);
   const sessionId = uuidv4();
 
+  const isNew = await isNewDevice(user._id.toString(), deviceInfo.fingerprint, Session);
+
   const payload: Omit<UserPayload, 'iat' | 'exp'> = {
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
+    sessionId,
   };
 
   const accessToken = generateAccessToken(payload);
@@ -156,7 +159,6 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   user.lastLoginAt = new Date();
   await user.save();
 
-  const isNew = await isNewDevice(user._id.toString(), deviceInfo.fingerprint, Session);
   if (isNew) {
     await sendNewDeviceLoginAlert(user.email, user.name, {
       browser: deviceInfo.browser,
@@ -255,6 +257,7 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
+    sessionId: payload.sessionId,
   };
 
   const newAccessToken = generateAccessToken(newPayload);

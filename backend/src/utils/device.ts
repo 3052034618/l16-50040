@@ -55,7 +55,6 @@ export const isNewDevice = async (
   const existingSession = await SessionModel.findOne({
     userId,
     fingerprint,
-    isActive: true,
   });
   return !existingSession;
 };

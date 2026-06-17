@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -10,12 +10,35 @@ import { AccountPage } from './pages/AccountPage';
 import { AdminPage } from './pages/AdminPage';
 import { useAuthStore } from './store/authStore';
 
+const SESSION_GUARD_INTERVAL = 30000;
+
 function App() {
-  const { checkAuth, isLoading } = useAuthStore();
+  const { checkAuth, sessionGuard, isAuthenticated, isLoading } = useAuthStore();
+  const guardRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      guardRef.current = setInterval(() => {
+        sessionGuard();
+      }, SESSION_GUARD_INTERVAL);
+    } else {
+      if (guardRef.current) {
+        clearInterval(guardRef.current);
+        guardRef.current = null;
+      }
+    }
+
+    return () => {
+      if (guardRef.current) {
+        clearInterval(guardRef.current);
+        guardRef.current = null;
+      }
+    };
+  }, [isAuthenticated, sessionGuard]);
 
   if (isLoading) {
     return (

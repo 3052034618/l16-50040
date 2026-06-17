@@ -26,6 +26,19 @@ const processQueue = (error: AxiosError | null) => {
   failedQueue = [];
 };
 
+const REFRESHABLE_CODES = new Set(['TOKEN_INVALID', 'NO_TOKEN']);
+
+const FATAL_CODES = new Set([
+  'SESSION_INACTIVE',
+  'TOKEN_BLACKLISTED',
+  'REFRESH_TOKEN_INVALID',
+  'REFRESH_TOKEN_BLACKLISTED',
+  'SESSION_NOT_FOUND',
+  'USER_INVALID',
+  'USER_NOT_FOUND',
+  'NO_REFRESH_TOKEN',
+]);
+
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     return config;
@@ -42,7 +55,12 @@ api.interceptors.response.use(
     if (response?.status === 401 && !originalRequest._retry) {
       const errorCode = (response.data as { code?: string })?.code;
 
-      if (errorCode === 'TOKEN_INVALID' || errorCode === 'NO_TOKEN' || errorCode === 'TOKEN_BLACKLISTED') {
+      if (FATAL_CODES.has(errorCode || '')) {
+        useAuthStore.getState().clearAuth();
+        return Promise.reject(error);
+      }
+
+      if (REFRESHABLE_CODES.has(errorCode || '')) {
         if (isRefreshing) {
           return new Promise((resolve, reject) => {
             failedQueue.push({ resolve, reject });
@@ -65,11 +83,6 @@ api.interceptors.response.use(
         } finally {
           isRefreshing = false;
         }
-      }
-
-      if (errorCode === 'REFRESH_TOKEN_INVALID' || errorCode === 'REFRESH_TOKEN_BLACKLISTED' || errorCode === 'SESSION_NOT_FOUND' || errorCode === 'USER_INVALID') {
-        useAuthStore.getState().clearAuth();
-        return Promise.reject(error);
       }
     }
 

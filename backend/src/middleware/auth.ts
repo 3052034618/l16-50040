@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest, UserPayload } from '../types';
 import { verifyAccessToken, isTokenBlacklisted } from '../utils/jwt';
 import { User } from '../models/User';
+import { Session } from '../models/Session';
 
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -36,6 +37,21 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       return;
     }
 
+    if (payload.sessionId) {
+      const session = await Session.findOne({
+        sessionId: payload.sessionId,
+        isActive: true,
+      });
+      if (!session) {
+        res.status(401).json({
+          success: false,
+          message: '会话已失效，请重新登录',
+          code: 'SESSION_INACTIVE',
+        });
+        return;
+      }
+    }
+
     const user = await User.findById(payload.userId).select('-password');
     if (!user) {
       res.status(401).json({
@@ -56,6 +72,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     }
 
     req.user = payload as UserPayload;
+    req.sessionId = payload.sessionId;
     next();
   } catch (error) {
     res.status(500).json({

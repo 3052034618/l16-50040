@@ -4,7 +4,7 @@ import { authApi, userApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 
 export const AccountPage: React.FC = () => {
-  const { user, setUser } = useAuthStore();
+  const { user, setUser, clearAuth } = useAuthStore();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -59,6 +59,7 @@ export const AccountPage: React.FC = () => {
     setMessage(null);
     try {
       await authApi.revokeAllSessions();
+      clearAuth();
     } catch {
       setMessage({ type: 'error', text: '操作失败，请稍后重试' });
       setActionLoading(null);

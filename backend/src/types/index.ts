@@ -5,6 +5,7 @@ export interface UserPayload extends JwtPayload {
   userId: string;
   email: string;
   role: 'user' | 'admin';
+  sessionId: string;
 }
 
 export interface AuthRequest extends Request {

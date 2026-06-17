@@ -8,6 +8,7 @@ interface AuthStore extends AuthState {
   setError: (error: string | null) => void;
   clearAuth: () => void;
   checkAuth: () => Promise<void>;
+  sessionGuard: () => Promise<void>;
   login: (email: string, password: string) => Promise<{ success: boolean; message: string }>;
   register: (email: string, password: string, name: string) => Promise<{ success: boolean; message: string }>;
   logout: () => Promise<void>;
@@ -24,8 +25,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   setError: (error) => set({ error }),
 
   clearAuth: () => {
-    set({ user: null, isAuthenticated: false, error: null });
-    if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+    set({ user: null, isAuthenticated: false, error: null, isLoading: false });
+    if (window.location.pathname !== '/login' && window.location.pathname !== '/register' && window.location.pathname !== '/verify-email') {
       window.location.href = '/login';
     }
   },
@@ -47,6 +48,17 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       set({ user: null, isAuthenticated: false });
     } finally {
       set({ isLoading: false });
+    }
+  },
+
+  sessionGuard: async () => {
+    try {
+      const response = await authApi.getCurrentUser();
+      if (!response.data.success || !response.data.data?.user) {
+        get().clearAuth();
+      }
+    } catch {
+      get().clearAuth();
     }
   },
 
